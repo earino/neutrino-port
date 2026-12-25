@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Try a different architecture · Inference Notes</title>
+<meta name="description" content="Work a new decoder, a bidirectional encoder or a recurrence.">
+<meta name="theme-color" content="#faf9f4">
+<link rel="canonical" href="https://earino.github.io/neutrino-port/notes/08-transfer.html">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="alternate" href="../publication.json" type="application/json">
+<link rel="stylesheet" href="../style.css">
+<script defer src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast wrap">
+<a class="brand" href="../"><img src="../mark.svg" alt="" width="34" height="34">Inference Notes</a>
+<nav aria-label="Publication">
+<a href="../#article">Article</a>
+<a href="../notes/">Field notes</a>
+<a href="../#companion">Companion</a>
+<a href="https://github.com/earino/neutrino-port">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<main id="main" class="wrap"><header class="note-header"><a class="eyebrow" href="./">Field notes / 08 of 11</a>
+<h1>Try a different architecture</h1></header>
+<div class="note"><div><article class="prose"><p>These are <strong>constructed exercises</strong>, not reports of ports. Give the reader the question before the answer. A useful answer changes the plan when an assumption changes. Numbers below are fixture inputs or analytical consequences.</p>
+<h2 id="case-a--the-file-looks-familiar">Case A · The file looks familiar</h2>
+<p>A new text decoder has 24 distinct layers, width 2,048, 16 query heads, four KV heads, head width 128, rotary positions, dense gated MLPs and a tied output head. It is delivered in two safetensors shards. There is no separate output tensor. A volunteer suggests copying the 24-weight Neutrino loader. Where do you start?</p>
+<p><strong>First pass.</strong> Find the exact upstream forward function and tokenizer. Check whether a supported dense decoder can express the head mapping, rotary convention (base, scaling, interleaving and fraction), normalization location and epsilon, gate order, biases, residual path and output tying. Obtain a real key list, shapes, storage types, shard index and reference IDs. If a current loader plus metadata already supports it, demonstrate that first. The number 24 alone is immaterial. There is no basis for adding recurrent visits, FV51 unpacking, routing or draft heads.</p>
+<p><strong>Concrete ledger.</strong> Assuming weights stored output-major, separate Q/K/V shapes should be [2048,2048], [512,2048], [512,2048]. A fused [3072,2048] array has the right total but does not tell you whether output rows are grouped by head or concatenated by projection. A one-hot input picks a column and reveals the ordering of the output rows. Give each head a distinct value to catch a swapped group. Confirm tying explicitly before aliasing the embedding rows as output. If tying is false, a missing head is a load error. Test a missing second shard and a duplicated key before using a GPU.</p>
+<p><strong>Budget.</strong> For full causal attention, FP16 K and V and one slot, each position costs 24 × 2 × 4 × 128 × 2 = 49,152 bytes for K/V. At 8,192 positions this is 384 MiB before allocator, weights and scratch. A different KV dtype changes the estimate. A sliding window changes which positions count. Neither makes a 384 MiB machine sufficient.</p>
+<p><strong>Acceptance.</strong> Compare a one-layer CPU reference on positions 0 and 1, check the last head of each group, then check full logits, short and split prompts, context limit and an exact extension. First-row success followed by diverging later positions points to rotary layout or offsets as well as caching. Disable caching and recompute first. No checkpoint is needed to test the synthetic ledger. Real compatibility remains unknown until the approved artifact is exercised.</p>
+<h2 id="case-b--a-classifier-that-reads-both-ways">Case B · A classifier that reads both ways</h2>
+<p>A document encoder attends to every unmasked token and emits one pooled embedding. Can a chat generator’s fast prefix path speed up repeated edits?</p>
+<p><strong>Counterexample.</strong> Use two valid input values [2, 6] with uniform attention. Row zero averages to 4. Append 10 as a third valid token and it becomes 6. Reusing the first row is already wrong. With the third token masked, it should stay 4. This distinguishes padding and causal masks. A decoder’s invariance test is backwards for this model.</p>
+<p><strong>Plan.</strong> Identify the correct task contract first. Check whether the current repository has an embedding or classification path. If it lacks one, discuss API scope before wiring a chat endpoint. Trace segment IDs, pooling, truncation, mask, padding side and output normalization. Compare per-token states plus pooled results, batch padding invariance and cosine <strong>and</strong> magnitude. Measure sequences/s or input tokens/s at fixed lengths and batch size, latency and memory. Skip next-token replay, draft, EOS generation and causal prefix claims.</p>
+<h2 id="case-c--state-without-attention">Case C · State without attention</h2>
+<p>A causal model has a linear recurrence hₜ = aₜ hₜ₋₁ + bₜ xₜ and a short convolution. Imagine a = 2, b = 1, h₀ = 0 and inputs [1, 3, 5]. States are [1, 5, 15]. Change the second value from 3 to 4, giving [1, 4, 5]. A correct continuation from the first boundary reaches 17. Reusing the old second boundary still gives 15. A rollback must restore the recurrent value and any convolution taps at the same position. There may be no K/V cache.</p>
+<p><strong>Plan.</strong> Implement a serial reference, test a reset between independent samples, compare a parallel scan across uneven partitions, test a rejected step and verify the next accepted step. If parameters vary by input, caching a single transition matrix is suspect. A parallel scan may reorder floating operations. Derive error gates from that recurrence and precision. Report state bytes per sequence and cost to snapshot independently of attention.</p>
+<h2 id="case-d--audio-in-text-out">Case D · Audio in, text out</h2>
+<p>A speech encoder downsamples a sequence, attends both ways and conditions a causal text decoder. The following <strong>toy</strong> definition picks every other frame starting at zero. For L valid frames the count is ceil(L/2). Real convolutions need their own kernel, stride, dilation and padding formula. Fix sample rate and preprocessing before inspecting decoder scores.</p>
+<p>Give a batch item five valid frames [2, 0, 6, 0, 10] plus padding [0, 999]. Stride two leaves three valid source positions and a padded fourth. Use two target values [3, 9] and uniform scores. Now test three different masks.</p>
+<ul>
+<li>Encoder self-attention averages all valid source positions. Even row zero sees 6. With only three original valid frames, it would see 4.</li>
+<li>Decoder self-attention sees only the target prefix. First row 3, second row 6. Changing 9 must leave the first row alone.</li>
+<li>Cross-attention has <strong>two queries by three valid keys</strong>. Each query sees all valid source rows, so both averages are 6. A triangular text mask copied to this operation would produce 2 then 4 when using the downsampled values directly as test keys and values.</li>
+</ul>
+<p>These are isolated operator fixtures, not a forward pass through a trained encoder. Hide the 999, vary padding and test just before and after stride boundaries. With unchanged text but the final valid source frame changed from 10 to 16, the source mean becomes 8. Invalidate encoder outputs, projected cross-attention K/V and any dependent text state. A text-only cache key would silently reuse 6. See the executable toy in the package’s <code>examples/probes.py</code>.</p>
+<p>Trace exactly where cross-attention is inserted. “Every third layer” alone is ambiguous without an index origin. For a tied output, compare lookup and projection against the same embedding values, including the tokenizer’s vocabulary order. With only a design, these tests specify behavior. They cannot establish actual checkpoint compatibility.</p>
+<h2 id="an-exercise-for-a-real-candidate">An exercise for a real candidate</h2>
+<p>Start a one-page port record and leave evidence gaps visible.</p>
+<pre class="text"><code>Target revision / artifact hashes / allowed use
+Current engine revision / device / build features
+Input bytes and IDs / output contract / position semantics
+Reference access and first observable stage
+Closest existing path / one behavior that rules out a blind alias
+Required tensors / physical layout / logical consumer / independent check
+State owners / valid range / reset and rollback
+Smallest counterexample / expected result / observation
+Correctness gate / reasons for that gate
+Paired performance control / excluded conditions
+Unsupported capabilities / next decision / who can authorize it</code></pre>
+<p>If the only input is a model name, a valuable first deliverable is a short list of competing explanations and the single config excerpt that would decide between them. Name precisely which conclusions are provisional.</p>
+</article>
+<nav class="next" aria-label="Chapters"><a href="07-measurement.html">← Previous</a><a href="../COMPANION.md" download>Download guide</a><a href="09-review.html">Next chapter →</a></nav></div>
+<aside aria-label="Chapter list"><div class="eyebrow">In the companion</div><ol><li><a href="01-start.html">01 · A field guide for your own assistant</a></li><li><a href="02-engine.html">02 · From a request to a score vector</a></li><li><a href="03-machine.html">03 · What had to be true for Neutrino-2</a></li><li><a href="04-lab.html">04 · The experiments that changed the port</a></li><li><a href="05-port.html">05 · A procedure for a different model</a></li><li><a href="06-validation.html">06 · Catch a convincing wrong answer</a></li><li><a href="07-measurement.html">07 · Benchmark the wait a reader experiences</a></li><li><a aria-current="page" href="08-transfer.html">08 · Try a different architecture</a></li><li><a href="09-review.html">09 · From a working branch to a reviewable change</a></li><li><a href="10-questions.html">10 · Experiments still worth doing</a></li><li><a href="11-sources.html">11 · Revision map and evidence register</a></li></ol>
+<a href="https://github.com/earino/neutrino-port/blob/v1.0.0/content/notes/08-transfer.md">Markdown source ↗</a></aside></div></main>
+<footer class="wrap foot">
+<div><a href="../">Inference Notes</a> <span> / </span> <a href="https://github.com/earino/neutrino-port">earino</a> <span> / </span> v1.0.0</div>
+<nav aria-label="Resources"><a href="../COMPANION.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../publication.json">Metadata</a><a href="../LICENSE.txt">Licenses</a><a href="https://github.com/earino/neutrino-port/releases/tag/v1.0.0">Release</a></nav>
+</footer>
+<div role="status" id="status" aria-live="polite"></div>
+</body></html>

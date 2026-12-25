@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>$title · $series</title>
+<meta name="description" content="$description">
+<meta name="theme-color" content="#faf9f4">
+<link rel="canonical" href="$canonical">
+<link rel="icon" href="$root/mark.svg" type="image/svg+xml">
+<link rel="alternate" href="$root/publication.json" type="application/json">
+<link rel="stylesheet" href="$root/style.css">
+<script defer src="$root/site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast wrap">
+<a class="brand" href="$root/"><img src="$root/mark.svg" alt="" width="34" height="34">$series</a>
+<nav aria-label="Publication">
+<a href="$root/#article">Article</a>
+<a href="$root/notes/">Field notes</a>
+<a href="$root/#companion">Companion</a>
+<a href="$repo">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<main id="main" class="wrap">$main</main>
+<footer class="wrap foot">
+<div><a href="$root/">$series</a> <span> / </span> <a href="$repo">earino</a> <span> / </span> v$version</div>
+<nav aria-label="Resources"><a href="$root/COMPANION.md">Markdown</a><a href="$root/llms.txt">llms.txt</a><a href="$root/publication.json">Metadata</a><a href="$root/LICENSE.txt">Licenses</a><a href="$repo/releases/tag/v$version">Release</a></nav>
+</footer>
+<div role="status" id="status" aria-live="polite"></div>
+</body></html>

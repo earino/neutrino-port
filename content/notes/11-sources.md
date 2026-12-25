@@ -1,0 +1,45 @@
+# Revision map and evidence register
+
+**Edition.** Reconstructed from the December 2026 Neutrino-2 port on an Apple M4 Max. The article and notes are independent educational material. “We” refers to the work of the contributor and an AI coding assistant. These observations describe a submitted revision. Check the [live upstream repository](https://github.com/lunaroute/lunatic-local) before applying them. A public PR can change.
+
+## What to trust for which claim
+
+- **Code fact** — read the pinned implementation for control flow and constants. It cannot establish runtime performance.
+- **Observed** — summaries of measurements or executed checks. The final request timings and anonymized replay counts are in the full package. Interpret them within the recorded conditions. Earlier exploratory screens in **04** are transcribed aggregates. Their notebook IDs below are local identifiers, not public dependencies.
+- **Reading or hypothesis** — a possible explanation or counterfactual. Test it independently. **Procedure and exercises** are recommendations or constructed examples, not observations. No private dialogue or internal reasoning is part of this publication.
+- **External source** — the model provider describes its own implementation and claims. Our reference was the separately installed Fermion 0.3.27 runtime. The comparison does not expose all its internal states. A paper gives background, not proof this port followed a particular reference kernel.
+
+## Exact inputs
+
+The local Mac target and tokenizer matched the published SHA-256 digests. The config matched the pinned file. The draft matched its own repository. The revisions below identify matching bytes as verified at publication. The original acquisition revision was not independently recorded.
+
+- [Neutrino-2 tree](https://huggingface.co/FermionResearch/Neutrino-2/tree/8b242b071c7ff77d34a57c42deb4450d36ce7c27) · `8b242b071c7ff77d34a57c42deb4450d36ce7c27`. [Configuration](https://huggingface.co/FermionResearch/Neutrino-2/blob/8b242b071c7ff77d34a57c42deb4450d36ce7c27/config.json), [template](https://huggingface.co/FermionResearch/Neutrino-2/blob/8b242b071c7ff77d34a57c42deb4450d36ce7c27/chat_template.jinja), [Fermion Community License 1.1](https://huggingface.co/FermionResearch/Neutrino-2/blob/8b242b071c7ff77d34a57c42deb4450d36ce7c27/LICENSE.md).
+- [Draft tree](https://huggingface.co/FermionResearch/Neutrino-2-Draft/tree/3fe722ca90d186221731f2a438c72f28e44756d3) · `3fe722ca90d186221731f2a438c72f28e44756d3`. We used the v4 Mac artifact. See the [provider’s research post](https://www.fermionresearch.com/research/neutrino-2/) for its own claims and hardware conditions.
+- `neutrino-2-mac.weights` · 4,841,920,896 bytes · `08112f22b4d24b6e71f2ea0b5f7dc01f086deab90045c36d524f78ea3a92e1e2`
+- `neutrino-2-draft-mac-v4.weights` · 137,539,456 bytes · `3e9c7f4fd60bd39d76e811ddfdb32371c8b693ee0a0947aad8f2c3b00f40ac69`
+- `config.json` · `8bc6694442fbda6f4e33da961aee5f016512979fdf49b50b85d3cec38770ec49`
+- `tokenizer.json` · `7f332727f9a3f093dd452a39cc978e6757627e5dad1b0673aa4e75174f236dd6`
+
+Powered by Neutrino, Fermion Research. No weights, tokenizer, model code from Fermion, dataset text or generated answers are distributed here.
+
+## Permanent reading path
+
+[PR #196](https://github.com/lunaroute/lunatic-local/pull/196) · [submitted tree](https://github.com/earino/lunatic-local/tree/7961a8792d884b942fe84deb5b476a576258433d) · [base](https://github.com/lunaroute/lunatic-local/tree/408911ea6aee28c7cca3bd8f0614544974c87149) · [CI run](https://github.com/lunaroute/lunatic-local/actions/runs/51741013874). The branches were rebased. The [model commit](https://github.com/earino/lunatic-local/commit/c0cadf13a4a1b66b0f8fdbb99fec4307698429f9) and [integration commit](https://github.com/earino/lunatic-local/commit/423530d770f42d09defdca89f787d1ccd0dbffd8) precede the recipe and benchmark head. The earlier timing file is from the local pre-rebase review build at `5eccf0bf8036fdfb9c69bde8b5e2ff2365a5d518`, with a different upstream base.
+
+1. [Directory and malformed-input tests](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/model/src/neutrino.rs) · `parse`, `bounded_directory`. [Loader and graph](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/model/src/neutrino/metal.rs#L224) · `validate_experts`, `Builder::visit`, `working_set`, [middle-loop construction](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/model/src/neutrino/metal.rs#L1083-L1107).
+2. [GPU source](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/model/src/neutrino/fv51.metal) · `OP_Expand` line 84, `project` 143, `OP_Route` 502, `OP_Residual` 534, `OP_UpdateKv` 568, `OP_Attention` 607 and `OP_LinkRoutes` 803. Compare the [Qwen4 scheduling change](https://github.com/lunaroute/lunatic-local/commit/5e6d5ecbdff85edf80ec848c2813b743edd9dc36).
+3. [Checkpoint and prefill logic](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/model/src/neutrino/metal.rs#L1257-L1448) · `before_write`, `restore_len`, `prompt`, `prefill`. [Boundary tests](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/model/src/neutrino/metal.rs#L1740-L1875). [Draft verifier](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/model/src/neutrino/metal/eagle.rs#L303-L470) · `speculate` and rollback test.
+4. [Tokenizer](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/tokenizer/src/lib.rs#L454) · `from_hf_dir`. [Serving](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/serve/src/lib.rs#L1225) · `open_impl` and `ModelGraph`. [Chat renderer](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/serve/src/inkling_chat.rs#L712) · `render_inkling_tokens_with_hints`. [HTTP](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/serve/src/http.rs#L1656) · `prepare_prompt`.
+5. [Setup and benchmark commands](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/recipes/neutrino-2/README.md), [fixed-history evaluator](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/crates/cli/src/bin/perf_neutrino.rs), [workload client and dataset hashes](https://github.com/earino/lunatic-local/blob/7961a8792d884b942fe84deb5b476a576258433d/scripts/bench_neutrino_public.py). The client reads [HumanEval](https://github.com/openai/human-eval), [GSM8K](https://github.com/openai/grade-school-math) and [LongBench](https://huggingface.co/datasets/THUDM/LongBench).
+6. [Repository guidance](https://github.com/lunaroute/lunatic-local/blob/408911ea6aee28c7cca3bd8f0614544974c87149/AGENTS.md#L599-L621), [workflow](https://github.com/lunaroute/lunatic-local/blob/408911ea6aee28c7cca3bd8f0614544974c87149/.github/workflows/ci.yml), [Dory CPU example](https://github.com/lunaroute/lunatic-local/blob/408911ea6aee28c7cca3bd8f0614544974c87149/crates/model/src/dory2.rs), [Metal implementation of shared interfaces](https://github.com/lunaroute/lunatic-local/blob/408911ea6aee28c7cca3bd8f0614544974c87149/crates/vk/src/metal.rs), [#117](https://github.com/lunaroute/lunatic-local/pull/117) and [#100](https://github.com/lunaroute/lunatic-local/pull/100) as examples of layered PR descriptions.
+
+## Notebook register and further reading
+
+The following IDs identify locally retained experiment notes or implementations. These are author observations, summarized in **04**, with no claim that outsiders can retrieve those worktrees.
+
+- `0bd993d` / `5270c97` · initial target and short streams. `b700324` / `d7912ed` · edit checkpoints and new-excerpt controls. `99734b3` / `be402c8` · 256-row prompts and grouped attention.
+- `9fc111f` · hybrid, all-matrix and reconstruction trials. `ea67d20` · uncached reruns, signed coefficients and projection-cost estimates. Device counters are separate local Instruments summaries. No system trace is bundled.
+- `104a3a3` · route overlap and scheduling simulation. `2f0d829` · staged and register trials. `a224578` · Qwen4 schedule and tail investigation. `704c8f6`, `52a5d82` and `25d5953` · later expert and projection work consolidated into the submitted model commit.
+- The full package contains `evidence/requests.csv`, `evidence/earlier.csv` and `evidence/replay.csv`. The latter is sufficient to verify the arithmetic of the agreement count, not to recover original contexts or prove why the disagreements happened.
+
+Background reading includes [Fast Inference from Transformers via Speculative Decoding](https://arxiv.org/abs/2211.17192), [EAGLE-3](https://arxiv.org/abs/2503.01840) and [LongBench](https://arxiv.org/abs/2308.14508). General speculative sampling theory should not be used to claim this port accelerates sampled generation.

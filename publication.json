@@ -1,0 +1,42 @@
+{
+  "title": "What a looped model can’t reuse",
+  "series": "Inference Notes",
+  "subject": "Neutrino-2",
+  "description": "Inside a Rust and Metal port of Neutrino-2 to lunatic-local, with a portable field guide for your own AI assistant.",
+  "version": "1.0.0",
+  "date": "2026-12-25",
+  "repository": "https://github.com/earino/neutrino-port",
+  "site": "https://earino.github.io/neutrino-port/",
+  "skill": "port-lunatic-model",
+  "package": "neutrino-companion",
+  "evidence": "https://github.com/lunaroute/lunatic-local/pull/196",
+  "revision": "7961a8792d884b942fe84deb5b476a576258433d",
+  "topics": [
+    "Choose a starting point or work entirely offline.",
+    "Trace a request from bytes to the next token.",
+    "Follow the weights, routes, state and draft.",
+    "Revisit failed experiments, controls and profiling.",
+    "Make a compatibility decision and build a vertical slice.",
+    "Find the first difference between two executions.",
+    "Recompute the results and design a fair comparison.",
+    "Work a new decoder, a bidirectional encoder or a recurrence.",
+    "Check repository conventions and prepare a pull request.",
+    "Challenge the results and test new explanations.",
+    "Find the exact code, model digests and evidence limits."
+  ],
+  "starters": [
+    "Give me the guided tour.",
+    "Explain this assuming I understand Python but have never worked on an inference engine.",
+    "What was the most surprising discovery?",
+    "Challenge the implementation and identify weaknesses.",
+    "Help me determine whether my model can be ported.",
+    "Help me contribute a new model to lunatic-local."
+  ],
+  "prompt": "Explore the Neutrino-2 port with me. Use the attached COMPANION.md or read @URL@ if you can. If you cannot access it, ask me to upload it. Use what you know about me. Start with one surprising result and help me question it. Distinguish measurements from guesses. Follow my lead. No external actions are requested beyond reading the guide.",
+  "category": "Apple silicon · Metal",
+  "byline": "earino · with Codex",
+  "figure_alt": "Three passes through the same twelve layers, numbered 6 through 17. Each pass has separate memory.",
+  "figure_caption": "Twelve layers, visited three times. Each pass keeps its own history.",
+  "deep": "https://claude.ai/code/new?q=",
+  "deeplinkdocs": "https://support.claude.com/en/articles/14898120-open-the-claude-mobile-app-with-a-link"
+}

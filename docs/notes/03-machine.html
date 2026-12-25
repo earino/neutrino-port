@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What had to be true for Neutrino-2 · Inference Notes</title>
+<meta name="description" content="Follow the weights, routes, state and draft.">
+<meta name="theme-color" content="#faf9f4">
+<link rel="canonical" href="https://earino.github.io/neutrino-port/notes/03-machine.html">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="alternate" href="../publication.json" type="application/json">
+<link rel="stylesheet" href="../style.css">
+<script defer src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast wrap">
+<a class="brand" href="../"><img src="../mark.svg" alt="" width="34" height="34">Inference Notes</a>
+<nav aria-label="Publication">
+<a href="../#article">Article</a>
+<a href="../notes/">Field notes</a>
+<a href="../#companion">Companion</a>
+<a href="https://github.com/earino/neutrino-port">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<main id="main" class="wrap"><header class="note-header"><a class="eyebrow" href="./">Field notes / 03 of 11</a>
+<h1>What had to be true for Neutrino-2</h1></header>
+<div class="note"><div><article class="prose"><p>These are <strong>implementation facts</strong> from the submitted revision. They describe the Mac checkpoint accepted by our engine. They are unsuitable defaults for a different model.</p>
+<h2 id="file-contract-and-working-memory">File contract and working memory</h2>
+<p>The target reader expects the eight-byte signature <code>FV51MAC1</code>, then a little-endian 64-bit JSON byte count. Header plus prefix is bounded to 4 MiB. <code>neutrino::parse</code> checks the declared format, nonempty directory, dtype and checked product of storage dimensions and element width. After sorting by offset it rejects overlaps, out-of-file ranges, arithmetic overflow and duplicate or empty names. A v4 draft has its own signature <code>FEAG3M01</code> and layout. The successful target inspection reported 1,149 tensors. The model loader also checks lengths and expert payload spans before GPU expansion.</p>
+<p>The 4,841,920,896-byte target file is not a memory budget. At 32,768 positions the CLI estimated 15,488 MiB including scratch with draft. The run logged 14,466 MiB in Metal buffers. CPU embeddings, OS and other allocations are additional. The estimate and the logged allocation answer different questions. Neither establishes the minimum viable Mac.</p>
+<p>Cyclic codes store groups of four coefficients. During loading, independent 576-column tiles expand packed symbols to 16-bit codes. The expert path uses a codebook and signs, with rotations around the expert transforms. Other projections use separate formats, including 4-bit NF4 indices with a scale per 128 input columns on the attention projection path. Changing a bit width in a generic integer dot product cannot reproduce these conventions. The CPU prepares embeddings in disjoint rows of unified memory, parallelizing for chunks of at least 64. Width D is 2,304. The final head maps back to public vocabulary order. Verify the permutation before comparing token numbers.</p>
+<h2 id="one-weight-index-three-clocks">One weight index, three clocks</h2>
+<p>The construction in <code>Engine::open</code> uses <em>physical layer</em>, <em>pass</em> and <em>logical visit</em> independently. With zero-based indices:</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table · Visit slots"><table>
+<thead>
+<tr>
+<th>Visit slots</th>
+<th>Physical weights</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0–5</td>
+<td>0–5</td>
+<td>Prelude</td>
+</tr>
+<tr>
+<td>6–17</td>
+<td>6–17</td>
+<td>First middle pass</td>
+</tr>
+<tr>
+<td>18–29</td>
+<td>6–17</td>
+<td>Second middle pass</td>
+</tr>
+<tr>
+<td>30–41</td>
+<td>6–17</td>
+<td>Third middle pass</td>
+</tr>
+<tr>
+<td>42–47</td>
+<td>18–23</td>
+<td>Tail</td>
+</tr>
+</tbody>
+</table></div>
+<p>Physical layer 6 thus uses visit slots 6, 18 and 30. The same token position is evaluated at all three. No extra tokens are inserted by repeating a block. On a return, the engine saves the preceding pass output and intermediate block information, restores the prelude and mixes messages through learned gates. Weights can be loaded once. K/V rows and three-sample causal convolution histories use the <strong>visit slot</strong>. Using physical layer 6 as their key would let the next pass overwrite the first pass’s history for the next token.</p>
+<p>Every sixth physical layer (index modulo 6 equals 5) uses global attention. That gives 8 global and 40 local visits. Each local ring reserves up to min(context, 1,024 + 512) rows. A whole batch can write keys before its first query is evaluated. If a ring held only the window length, the last write could evict a key the first query still needs. The shader also applies learned relative bias and a zero-value sink. Sharing K/V loads across query heads must preserve those scores and normalization.</p>
+<h2 id="follow-the-routes">Follow the routes</h2>
+<p>In <code>OP_Route</code> each of 128 scores goes through sigmoid. Selection ranks that probability <strong>plus</strong> the expert bias, breaking ties toward the smaller ID. For the eight winners the mixture weights use the <strong>unbiased</strong> probabilities scaled by 8 divided by their sum plus a tiny denominator guard. For a toy top-two analogue, probabilities [0.8, 0.6, 0.4] and biases [0, 0, 0.3] select IDs 0 and 2. Scaling to two would give 4/3 and 2/3. Softmax over the biased scores would give different weights.</p>
+<p><code>OP_LinkRoutes</code> groups up to 32 inputs for one expert. Both projections use the same grouping. Results scatter to their original token and rank. Every valid slot must appear exactly once. Send 33 tokens to the same eight distinct IDs. Expect one full group and one singleton per selected expert. A nearly uniform router tests the bound on partially filled groups. Verify the set of occupied slots, not the incidental order in which workgroups ran.</p>
+<p>The submitted matrix paths use FP32 accumulation, staged weight tiles and two SIMD groups. Supported Metal 4 devices can use Metal Performance Primitives. A SIMD-group fallback handles other supported builds. Short NF4 projections split output columns between groups. Larger ones split rows. This preserves the sequence of products along the reduction dimension in the tested alternatives. It is not a guarantee of equality on an untested device.</p>
+<h2 id="what-survives-a-turn">What survives a turn</h2>
+<p><code>Engine::prompt</code> leaves the last input token for a forward step. Earlier positions run in chunks of at most 512. Residual convolutions use 16-row blocks. Only the first block needs the live preceding history. Later blocks read three preceding inputs. The engine can retain a base checkpoint and up to 16 prompt checkpoints at 64-row boundaries, saving convolution state while sharing live attention storage. A saved history becomes useless if required K/V rows were overwritten. Even rejected speculative writes affect ring retention. A restored cursor cannot recover overwritten memory.</p>
+<p>The draft observes four target representations, including layer 17 on successive passes. For greedy requests it proposes IDs, then the target checks a block with 3, 5 or 10 input rows according to confidence, prior acceptance and available room. Width includes the anchor. It is not an accepted-token count. Commit only the verified portion. A rejection or stop can require restoring convolution history and moving the cursor back. Near the end use a smaller path. Sampling uses the target alone.</p>
+<p><strong>Boundary of support.</strong> Text, one GPU, one slot, FP16 KV. The config has a 131,072-position ceiling. The timing runs used 32K capacity, not a 131K validation. Tokenizer checks include <code>model_type=neutrino2</code>, vocabulary size 200,058 and EOS 200006. The chat path shares Inkling machinery with separate identity and generation handling. A content-block terminator need not end the turn. Test direct answers, reasoning and follow-ups independently.</p>
+</article>
+<nav class="next" aria-label="Chapters"><a href="02-engine.html">← Previous</a><a href="../COMPANION.md" download>Download guide</a><a href="04-lab.html">Next chapter →</a></nav></div>
+<aside aria-label="Chapter list"><div class="eyebrow">In the companion</div><ol><li><a href="01-start.html">01 · A field guide for your own assistant</a></li><li><a href="02-engine.html">02 · From a request to a score vector</a></li><li><a aria-current="page" href="03-machine.html">03 · What had to be true for Neutrino-2</a></li><li><a href="04-lab.html">04 · The experiments that changed the port</a></li><li><a href="05-port.html">05 · A procedure for a different model</a></li><li><a href="06-validation.html">06 · Catch a convincing wrong answer</a></li><li><a href="07-measurement.html">07 · Benchmark the wait a reader experiences</a></li><li><a href="08-transfer.html">08 · Try a different architecture</a></li><li><a href="09-review.html">09 · From a working branch to a reviewable change</a></li><li><a href="10-questions.html">10 · Experiments still worth doing</a></li><li><a href="11-sources.html">11 · Revision map and evidence register</a></li></ol>
+<a href="https://github.com/earino/neutrino-port/blob/v1.0.0/content/notes/03-machine.md">Markdown source ↗</a></aside></div></main>
+<footer class="wrap foot">
+<div><a href="../">Inference Notes</a> <span> / </span> <a href="https://github.com/earino/neutrino-port">earino</a> <span> / </span> v1.0.0</div>
+<nav aria-label="Resources"><a href="../COMPANION.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../publication.json">Metadata</a><a href="../LICENSE.txt">Licenses</a><a href="https://github.com/earino/neutrino-port/releases/tag/v1.0.0">Release</a></nav>
+</footer>
+<div role="status" id="status" aria-live="polite"></div>
+</body></html>

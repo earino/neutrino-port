@@ -1,0 +1,24 @@
+# What a looped model can’t reuse
+
+> Inside a Rust and Metal port of Neutrino-2 to lunatic-local, with a portable field guide for your own AI assistant.
+
+## Start
+
+- [Standalone Markdown companion](https://earino.github.io/neutrino-port/COMPANION.md)
+- [Short article](https://earino.github.io/neutrino-port/article.md)
+- [Edition, checksums and downloads](https://earino.github.io/neutrino-port/publication.json)
+- [Primary evidence](https://github.com/lunaroute/lunatic-local/pull/196)
+
+## Chapters
+
+- [A field guide for your own assistant](https://earino.github.io/neutrino-port/notes/01-start.md) — Choose a starting point or work entirely offline.
+- [From a request to a score vector](https://earino.github.io/neutrino-port/notes/02-engine.md) — Trace a request from bytes to the next token.
+- [What had to be true for Neutrino-2](https://earino.github.io/neutrino-port/notes/03-machine.md) — Follow the weights, routes, state and draft.
+- [The experiments that changed the port](https://earino.github.io/neutrino-port/notes/04-lab.md) — Revisit failed experiments, controls and profiling.
+- [A procedure for a different model](https://earino.github.io/neutrino-port/notes/05-port.md) — Make a compatibility decision and build a vertical slice.
+- [Catch a convincing wrong answer](https://earino.github.io/neutrino-port/notes/06-validation.md) — Find the first difference between two executions.
+- [Benchmark the wait a reader experiences](https://earino.github.io/neutrino-port/notes/07-measurement.md) — Recompute the results and design a fair comparison.
+- [Try a different architecture](https://earino.github.io/neutrino-port/notes/08-transfer.md) — Work a new decoder, a bidirectional encoder or a recurrence.
+- [From a working branch to a reviewable change](https://earino.github.io/neutrino-port/notes/09-review.md) — Check repository conventions and prepare a pull request.
+- [Experiments still worth doing](https://earino.github.io/neutrino-port/notes/10-questions.md) — Challenge the results and test new explanations.
+- [Revision map and evidence register](https://earino.github.io/neutrino-port/notes/11-sources.md) — Find the exact code, model digests and evidence limits.

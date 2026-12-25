@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A procedure for a different model · Inference Notes</title>
+<meta name="description" content="Make a compatibility decision and build a vertical slice.">
+<meta name="theme-color" content="#faf9f4">
+<link rel="canonical" href="https://earino.github.io/neutrino-port/notes/05-port.html">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="alternate" href="../publication.json" type="application/json">
+<link rel="stylesheet" href="../style.css">
+<script defer src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast wrap">
+<a class="brand" href="../"><img src="../mark.svg" alt="" width="34" height="34">Inference Notes</a>
+<nav aria-label="Publication">
+<a href="../#article">Article</a>
+<a href="../notes/">Field notes</a>
+<a href="../#companion">Companion</a>
+<a href="https://github.com/earino/neutrino-port">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<main id="main" class="wrap"><header class="note-header"><a class="eyebrow" href="./">Field notes / 05 of 11</a>
+<h1>A procedure for a different model</h1></header>
+<div class="note"><div><article class="prose"><p><strong>Recommendation.</strong> Work in small, falsifiable stages. The working document is a difference table with columns for target behavior, existing path and symbol, mathematical or layout difference, deciding test, observed result and remaining risk. Label every row <strong>verified</strong>, <strong>inferred</strong>, <strong>unknown</strong> or <strong>proposed</strong>. Revisit earlier rows when a test fails. A blocked GPU run does not block useful parser work.</p>
+<h2 id="1-find-out-whether-a-port-is-needed">1. Find out whether a port is needed</h2>
+<p><strong>Establish</strong> the exact artifact, requested interface and gap. A family name alone does not determine file format or operators. Capture the model repo and immutable revision, file hashes, config, tokenizer, special IDs, intended hardware, context, output modes and access terms. Record the current lunatic-local remote, commit, dirty state, workspace instructions, feature graph and CI. Preserve local changes.</p>
+<p>For a non-text input identify the frontend first. For speech, fix resampling, feature extraction, padding and valid lengths just as carefully as tokenization. See <strong>08 D</strong>.</p>
+<p><strong>Investigate</strong> by tracing a known model from input through generation. These are read-only starting points in a checkout with Git and ripgrep. Use ordinary file search if unavailable.</p>
+<pre class="sh"><code>git status --short --branch
+git rev-parse HEAD
+git log -8 --oneline
+rg -n &#39;enum ModelGraph|enum Backend|fn open_impl|fn eval_logits_batch&#39; crates
+rg -n &#39;model_type|general.architecture|from_hf_dir|is_inkling|is_dory2&#39; crates
+rg -n &#39;prepare_prompt|prime_prefix|reusable_prefix_len|set_prompt_hints&#39; crates</code></pre>
+<p><strong>Pass or branch.</strong> If detection, tensor mapping, math and semantics already agree, add a regression case or a recipe. If only a packaging format is missing, test an importer. If math differs, specify a new or extended model path. If access or rights are unresolved, use synthetic fixtures and public documentation. Do not fetch a gated checkpoint or execute upstream custom code on the strength of these notes.</p>
+<h2 id="2-choose-analogues-by-responsibility">2. Choose analogues by responsibility</h2>
+<p><strong>Establish</strong> a precise reuse boundary. Compare the forward definition, saved state and tokenizer separately. At our revision <code>crates/model/src/dory2.rs</code> and <code>dory2_gpu.rs</code> illustrate a looped model with separate CPU/GPU work. <code>inkling_gpu.rs</code> and <code>serve/src/inkling_chat.rs</code> are useful for recurrence and protocol questions. <code>qwen4_gpu.rs</code>, <code>qwen4_prefill.rs</code> and Metal shaders in <code>crates/vk/metal_shaders</code> illustrate scheduling. <code>nemochonk_config.rs</code> and its loader path illustrate a different directory model. Inspect before reusing.</p>
+<p><strong>Evidence.</strong> Draw one layer on paper. Include normalization before or after residuals, epsilon, biases, tied outputs, activation, positions, head counts, Q/K scale, masking, routing normalization, recurrence, logits and sampling. Record where each quantity comes from in config, reference code or a distinguishing experiment.</p>
+<p>Compare the dense decoder and bidirectional encoder exercises in <strong>08 A–B</strong>. Use <strong>06</strong> to localize disagreements and the optional package’s <code>examples/probes.py</code> to see why matching a winner is insufficient.</p>
+<p><strong>Pass or branch.</strong> Reuse an operator if input order, strides, dtype, mask, scale, state mutations and output order all match. Write a fixture that fails for the closest wrong alternative. A familiar architecture with a different softmax sink needs an explicit branch or operator. If the forward pass is undocumented, keep a list of hypotheses and the observations that discriminate them. Do not give a new model an existing name just to bypass dispatch.</p>
+<h2 id="3-prove-what-the-bytes-mean">3. Prove what the bytes mean</h2>
+<p><strong>Establish</strong> a tensor ledger before allocating device buffers. For each required entry record file/shard, name, byte range, storage dtype and shape, logical shape, axis orientation, group size, scale and zero-point policy, permutation and consumer. Account for tied and intentionally unused entries. Keep a file-backed reader distinct from runtime preparation.</p>
+<p><strong>Investigate.</strong> For GGUF inspect metadata, architecture and tensor quantization independently. For a sharded safetensors model reconcile the index with all files. For a custom format bound the prefix before allocating, use checked arithmetic and validate ranges before GPU access. A byte count for a packed block includes scales and padding. For a candidate fixed-block layout, compute blocks per row using the documented tail rule, multiply by bytes per block and rows, then account for alignment. Some formats reject tails. Do not silently round.</p>
+<p><strong>Evidence and branch.</strong> Decode an independent known row by hand or with an independent scalar routine. Use a basis vector to pick an input column, a signed ramp to expose permutations and a final partial group to probe padding. Verify the last shard and, for a routed model, an expert other than zero. Duplicate names, impossible dimensions, unexpected offsets and unsupported dtypes should yield actionable errors. If rows agree but products fail, inspect transposition, scale placement, activation and accumulation. If precise decode is unknown, stop claiming numerical compatibility.</p>
+<h2 id="4-specify-memory-and-lifetime-before-optimizing">4. Specify memory and lifetime before optimizing</h2>
+<p><strong>Establish</strong> which data is shared across tokens, layers, visits, requests and slots. Derive a budget for weights after conversion, persistent state, allocator padding, staging, scratch, logits, draft and load-time copies. A conventional uncompressed K/V estimate per visit is positions × KV heads × head dimension × 2 × bytes per element × slots, for equal K and V shapes. Sum per visit with each capacity. Adjust for quantization metadata, alignment, different K/V widths and recurrent state.</p>
+<p><strong>Investigate.</strong> Write owner, index, validity interval, reset and rollback rule for each buffer. Plot writes for an input longer than one window, including verification padding and in-flight work. Measure logged allocations, peak host memory and device budget independently. On unified memory account for shared physical pages without simply adding double-counted totals.</p>
+<p><strong>Pass or branch.</strong> Prove the smallest configuration fits before wider contexts. If it does not, reduce capacity, stream or repack only with new correctness tests. Release memory on failed setup. Reject unsupported slot counts and flags explicitly. A state-space recurrence may need a small snapshot per sequence instead of a K/V ring. A bidirectional encoder cannot generally reuse a causal prefix after new text arrives.</p>
+<h2 id="5-build-the-minimum-reference-path">5. Build the minimum reference path</h2>
+<p><strong>Establish</strong> a trusted answer without the optimized path as its own oracle. Prefer a documented reference implementation using the same weights. Pin revision, dtype, token sequence, cache policy and sampling. Save a small local trace of IDs, positions and selected per-stage values where permitted. With only a black box, query fixed histories and explicitly label the boundary beyond which you cannot observe.</p>
+<p><strong>Implement</strong> one unbatched example in a fresh state. Follow embedding → first transform → residual → one complete layer → full stack → final norm and output head. Compare a simple float or CPU path before a tiled GPU path if feasible. Keep logits callable separately from generation. Make a vertical slice reach the CLI with unsupported paths returning clear errors. Add synthetic CPU parser tests even when the real model requires a GPU.</p>
+<p><strong>Pass or branch.</strong> Match a reference next step, finiteness and agreed metrics on varied histories. If only the first token agrees, compare the first score vectors on identical inputs before blaming state or position. If the vectors agree, check position and state next. A failing first word with identical IDs calls for a first-divergence trace (<strong>06</strong>). If an oracle only exposes text, build independent operator checks and disclose the weaker gate.</p>
+<h2 id="6-connect-the-real-serving-surface">6. Connect the real serving surface</h2>
+<p><strong>Establish</strong> that a real request follows that exact path. Wire model discovery, type selection, safe defaults, startup information, context checks, tokenizer and chat template, stop behavior, streaming and completion accounting. Audit every match on graph variants and every capability advertised by CLI, model listing and server. Respect platform feature guards. Extend shared code narrowly and test the old dialects.</p>
+<p><strong>Evidence.</strong> Compare an encoded request and a direct ID replay for the same content. Capture response finish reason, reported input/output counts, cached count, and first visible text. Try empty content, literal control markers, multi-turn history, a request one token over capacity, early cancel and a subsequent clean request. Probe all API modes you intend to claim.</p>
+<p><strong>Pass or branch.</strong> If raw IDs pass and chat fails, diff byte strings, special IDs and generation headers first. If HTTP reports hits for invalid state, fix accounting and reuse together. The existence of a generic <code>eval_logits_batch</code> fallback does not prove a fast segmented implementation. If decisions are supported, test suffix order, prefix immutability and subsequent chat. Do not advertise batching, tools, images or multi-slot use without evidence.</p>
+<h2 id="7-accelerate-one-dependency-at-a-time">7. Accelerate one dependency at a time</h2>
+<p><strong>Establish</strong> the limiting phase with the procedure in <strong>07</strong>. Keep the known-good binary. Form one hypothesis with a predicted signal, a matched control and a rejection condition. Start with one projection or the longest expensive section. Keep weights, dispatch shape, math and input fixed except for the factor under test. Trace the updated operation through the next residual or router. Measure full requests again.</p>
+<p><strong>Pass or branch.</strong> Reject speed evidence for paths that break an invariant. If a matrix screen improves but user latency does not, count packing, padding, dispatches, host copies and tail work. If only warm prompts win, present a cache result. If decode regresses, show the trade and consider a separate narrow kernel with the same numerical tests. Add a draft only after the target is stable. Skip it if the architecture or workload offers no credible gain.</p>
+<h2 id="8-transfer-the-result-to-a-maintainer">8. Transfer the result to a maintainer</h2>
+<p><strong>Establish</strong> that another person can build, verify, challenge and back out the contribution. Use <strong>09</strong> for the test matrix and PR. Compare failing tests with an unmodified checkout of the exact base under matched conditions. Inspect the final diff including generated files, build dependencies and hardware-specific assumptions. Keep unpublishable traces, example replies and checkpoint files out.</p>
+<p><strong>Pass or branch.</strong> A reviewer should be able to repeat the smallest proof without the large weights and know exactly what requires them. If a platform is untested, say so and preserve a safe guard. If the patch changes unrelated behavior, isolate it or explain the dependency and add coverage. A clean branch, proposed body and test report are useful deliverables even without publication permission.</p>
+</article>
+<nav class="next" aria-label="Chapters"><a href="04-lab.html">← Previous</a><a href="../COMPANION.md" download>Download guide</a><a href="06-validation.html">Next chapter →</a></nav></div>
+<aside aria-label="Chapter list"><div class="eyebrow">In the companion</div><ol><li><a href="01-start.html">01 · A field guide for your own assistant</a></li><li><a href="02-engine.html">02 · From a request to a score vector</a></li><li><a href="03-machine.html">03 · What had to be true for Neutrino-2</a></li><li><a href="04-lab.html">04 · The experiments that changed the port</a></li><li><a aria-current="page" href="05-port.html">05 · A procedure for a different model</a></li><li><a href="06-validation.html">06 · Catch a convincing wrong answer</a></li><li><a href="07-measurement.html">07 · Benchmark the wait a reader experiences</a></li><li><a href="08-transfer.html">08 · Try a different architecture</a></li><li><a href="09-review.html">09 · From a working branch to a reviewable change</a></li><li><a href="10-questions.html">10 · Experiments still worth doing</a></li><li><a href="11-sources.html">11 · Revision map and evidence register</a></li></ol>
+<a href="https://github.com/earino/neutrino-port/blob/v1.0.0/content/notes/05-port.md">Markdown source ↗</a></aside></div></main>
+<footer class="wrap foot">
+<div><a href="../">Inference Notes</a> <span> / </span> <a href="https://github.com/earino/neutrino-port">earino</a> <span> / </span> v1.0.0</div>
+<nav aria-label="Resources"><a href="../COMPANION.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../publication.json">Metadata</a><a href="../LICENSE.txt">Licenses</a><a href="https://github.com/earino/neutrino-port/releases/tag/v1.0.0">Release</a></nav>
+</footer>
+<div role="status" id="status" aria-live="polite"></div>
+</body></html>

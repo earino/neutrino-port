@@ -1,0 +1,37 @@
+suite,case,server,prompt_tokens,cached_tokens,output_tokens,first_text_ms,total_ms,finish
+LongBench,qmsum,Fermion 0.3.27,10754,0,16,16616.2682,16799.1816,length
+LongBench,qmsum,Lunatic,10754,0,16,15319.5155,15651.064,length
+LongBench,qasper,Lunatic,4150,0,16,5620.0173,5821.3805,length
+LongBench,qasper,Fermion 0.3.27,4150,0,16,6303.3807,6504.69,length
+LongBench,multifieldqa_en,Fermion 0.3.27,1616,0,15,2357.2048,2474.377,stop
+LongBench,multifieldqa_en,Lunatic,1616,0,13,2182.1848,2394.6469,stop
+LongBench,repobench-p,Fermion 0.3.27,17159,0,16,27967.7408,28213.5955,length
+LongBench,repobench-p,Lunatic,17159,0,16,25224.1636,25743.8505,length
+LongBench,2wikimqa,Lunatic,7596,0,16,10282.8242,10545.3794,length
+LongBench,2wikimqa,Fermion 0.3.27,7596,0,16,11813.5912,11998.2839,length
+LongBench,triviaqa,Fermion 0.3.27,6039,0,13,9130.5642,9251.6171,stop
+LongBench,triviaqa,Lunatic,6039,0,13,8316.9645,8525.847,stop
+humaneval,HumanEval/44,Fermion 0.3.27,167,0,81,330.0005,793.6547,stop
+humaneval,HumanEval/44,Lunatic,167,29,81,213.3334,1003.2411,stop
+humaneval,HumanEval/47,Lunatic,146,29,98,184.8202,911.1392,stop
+humaneval,HumanEval/47,Fermion 0.3.27,146,0,98,363.0866,884.2388,stop
+humaneval,HumanEval/72,Fermion 0.3.27,321,0,36,491.0385,672.043,stop
+humaneval,HumanEval/72,Lunatic,321,29,36,345.7994,630.9192,stop
+gsm8k,696,Fermion 0.3.27,161,0,128,318.9095,1458.8378,length
+gsm8k,696,Lunatic,161,29,88,206.4774,1200.3375,stop
+gsm8k,393,Lunatic,89,29,81,134.971,1028.8896,stop
+gsm8k,393,Fermion 0.3.27,89,0,81,282.8877,905.0937,stop
+humaneval,HumanEval/74,Lunatic,329,29,66,342.7442,952.2917,stop
+humaneval,HumanEval/74,Fermion 0.3.27,329,0,66,507.6329,901.6833,stop
+humaneval,HumanEval/22,Fermion 0.3.27,169,0,128,322.9111,1096.8105,length
+humaneval,HumanEval/22,Lunatic,169,29,128,213.8126,1250.099,length
+gsm8k,469,Fermion 0.3.27,126,0,77,321.7114,1004.4604,stop
+gsm8k,469,Lunatic,126,29,73,167.8465,898.1337,stop
+humaneval,HumanEval/53,Lunatic,118,29,64,165.8026,622.9817,stop
+humaneval,HumanEval/53,Fermion 0.3.27,118,0,64,315.4375,682.8042,stop
+gsm8k,865,Lunatic,122,29,64,168.4511,903.5732,stop
+gsm8k,865,Fermion 0.3.27,122,0,64,266.4321,899.2836,stop
+gsm8k,161,Fermion 0.3.27,126,0,123,271.3823,1189.2791,stop
+gsm8k,161,Lunatic,126,29,122,282.5532,1563.3487,stop
+gsm8k,350,Lunatic,140,29,87,179.9354,1199.5626,stop
+gsm8k,350,Fermion 0.3.27,140,0,86,352.5557,1186.6315,stop

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benchmark the wait a reader experiences · Inference Notes</title>
+<meta name="description" content="Recompute the results and design a fair comparison.">
+<meta name="theme-color" content="#faf9f4">
+<link rel="canonical" href="https://earino.github.io/neutrino-port/notes/07-measurement.html">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="alternate" href="../publication.json" type="application/json">
+<link rel="stylesheet" href="../style.css">
+<script defer src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast wrap">
+<a class="brand" href="../"><img src="../mark.svg" alt="" width="34" height="34">Inference Notes</a>
+<nav aria-label="Publication">
+<a href="../#article">Article</a>
+<a href="../notes/">Field notes</a>
+<a href="../#companion">Companion</a>
+<a href="https://github.com/earino/neutrino-port">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<main id="main" class="wrap"><header class="note-header"><a class="eyebrow" href="./">Field notes / 07 of 11</a>
+<h1>Benchmark the wait a reader experiences</h1></header>
+<div class="note"><div><article class="prose"><p><strong>Observed, submitted build.</strong> One Apple M4 Max, 40 GPU cores, 128 GB, macOS 27.2. Release binary at <code>7961a87</code> with Metal, <code>LUNATIC_ICB=1</code>, v4 draft and FP16 KV. Separate Fermion 0.3.27 server with its default Balanced KV and draft. Single requests, 32K context capacity, greedy, reasoning disabled. Both servers warm. No inference speed measured here is a property of all Macs.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table · Through the client"><table>
+<thead>
+<tr>
+<th>Through the client</th>
+<th style="text-align: right;">Lunatic</th>
+<th style="text-align: right;">Fermion</th>
+<th>Interpretation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>LongBench pooled prompt tokens/s</td>
+<td style="text-align: right;">706.8</td>
+<td style="text-align: right;">637.8</td>
+<td>+10.8% with zero cached tokens</td>
+</tr>
+<tr>
+<td>Six documents, sum of waits to first text</td>
+<td style="text-align: right;">66.95 s</td>
+<td style="text-align: right;">74.19 s</td>
+<td>7.24 s saved</td>
+</tr>
+<tr>
+<td>Six documents, sum to finish</td>
+<td style="text-align: right;">68.68 s</td>
+<td style="text-align: right;">75.24 s</td>
+<td>16-token output cap</td>
+</tr>
+<tr>
+<td>HumanEval median first text</td>
+<td style="text-align: right;">213.6 ms</td>
+<td style="text-align: right;">346.5 ms</td>
+<td>Earlier on all six</td>
+</tr>
+<tr>
+<td>GSM8K median first text</td>
+<td style="text-align: right;">174.2 ms</td>
+<td style="text-align: right;">300.9 ms</td>
+<td>Earlier on five of six</td>
+</tr>
+<tr>
+<td>HumanEval generation</td>
+<td style="text-align: right;">119.6 tok/s</td>
+<td style="text-align: right;">172.9 tok/s</td>
+<td>30.8% lower</td>
+</tr>
+<tr>
+<td>GSM8K generation</td>
+<td style="text-align: right;">90.0 tok/s</td>
+<td style="text-align: right;">114.5 tok/s</td>
+<td>21.4% lower</td>
+</tr>
+<tr>
+<td>HumanEval median finish</td>
+<td style="text-align: right;">931.7 ms</td>
+<td style="text-align: right;">838.9 ms</td>
+<td>92.8 ms later</td>
+</tr>
+<tr>
+<td>GSM8K median finish</td>
+<td style="text-align: right;">1,114.2 ms</td>
+<td style="text-align: right;">1,095.5 ms</td>
+<td>18.7 ms later</td>
+</tr>
+</tbody>
+</table></div>
+<p>Changes use unrounded values. Fermion finished four of six prompts sooner in each short suite. The first six LongBench examples here mean one first complete document and question from each of six tasks. No quality score was computed.</p>
+<div class="scroll" tabindex="0" role="region" aria-label="Table · LongBench task"><table>
+<thead>
+<tr>
+<th>LongBench task</th>
+<th style="text-align: right;">Tokens</th>
+<th style="text-align: right;">Lunatic tok/s</th>
+<th style="text-align: right;">Fermion tok/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>multifieldqa_en</td>
+<td style="text-align: right;">1,616</td>
+<td style="text-align: right;">740.5</td>
+<td style="text-align: right;">685.6</td>
+</tr>
+<tr>
+<td>qasper</td>
+<td style="text-align: right;">4,150</td>
+<td style="text-align: right;">738.4</td>
+<td style="text-align: right;">658.4</td>
+</tr>
+<tr>
+<td>triviaqa</td>
+<td style="text-align: right;">6,039</td>
+<td style="text-align: right;">726.1</td>
+<td style="text-align: right;">661.4</td>
+</tr>
+<tr>
+<td>2wikimqa</td>
+<td style="text-align: right;">7,596</td>
+<td style="text-align: right;">738.7</td>
+<td style="text-align: right;">643.0</td>
+</tr>
+<tr>
+<td>qmsum</td>
+<td style="text-align: right;">10,754</td>
+<td style="text-align: right;">702.0</td>
+<td style="text-align: right;">647.2</td>
+</tr>
+<tr>
+<td>repobench-p</td>
+<td style="text-align: right;">17,159</td>
+<td style="text-align: right;">680.3</td>
+<td style="text-align: right;">613.5</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="recalculate-before-interpreting">Recalculate before interpreting</h2>
+<p>For each request let P be reported prompt tokens, N output tokens, F seconds from request to first nonempty visible content, E seconds to stream completion. For this experiment, document rate = sum(P)/sum(F). Compute 47,314/66.946 ≈ 706.8. A 750 target implies 63.09 seconds, so another 3.86 seconds would have to disappear on this workload. A 10.8% higher rate gives about 9.8% less time. Do not mix the denominators.</p>
+<p>After-first throughput = sum(N−1)/sum(E−F). It approximates generation because a streamed event can contain several tokens and finishing includes transport. On the capped document replies the rates were 48.4 vs 81.7 tok/s over just 84 vs 86 tokens after first text. Even with that gap, Lunatic finished all six documents sooner. Longer answers could reverse this. Medians of first text and total time describe distributions, not necessarily the same request. Never add or subtract separate medians to infer a phase median.</p>
+<p>HumanEval and GSM8K used a seeded shuffle (42), six prompts each, cap 128. Our server reported 29 reused header tokens per request, Fermion zero. This complicates the short first-text result. All six HumanEval pairs had matching output counts, but only five matched text. Two GSM8K pairs matched length and two matched text. We did not execute generated code. These are small timing probes. Treating them as benchmark accuracy, full suites or statistically stable leads would be unjustified.</p>
+<p>The earlier pre-rebase run on the same documents measured 714.5 vs 638.3 (+11.9%). Its HumanEval generation rates were 120.1 vs 175.4 and GSM8K 90.3 vs 115.8. These are two runs with different repository bases, not independent samples of new documents. The client timing CSVs in the package allow recalculation without any prompts. The archive’s <code>examples/recount.py</code> needs only Python.</p>
+<h2 id="design-the-next-comparison">Design the next comparison</h2>
+<ol type="1">
+<li>State the estimand. Cold launch, warm process with fresh content, exact prefix extension, late edit, total solution time and sustained generation answer different questions. Separate them. Define what gets warmed and how stale prompts are evicted. Verify flags from startup and cache counts from each response.</li>
+<li>Before tuning, reserve representative prompts and a holdout. Archive public dataset revision or digest and case IDs. Match template, context, reasoning, sampler, draft, output cap and concurrency or name each difference. Compare the user defaults and, separately, matched precision with drafts disabled. Record input IDs where allowed. Counts alone cannot prove identical inputs.</li>
+<li>Interleave order within pairs and reverse it in independent repetitions. Keep a quiet machine. Record hardware, thermal conditions, server versions, toolchain and competing work. Do not profile during wall-clock trials. Keep raw per-request times, lengths, finish reasons and cache counts. Exclude cases only under stated rules, record exclusions, and do not silently select favorable repeats.</li>
+<li>Check correctness first. Compare same-output subsets as a diagnostic alongside all prompts. Different response lengths affect total latency. Report failures, first text, pooled throughput and per-request distributions. Estimate paired uncertainty over independent cases when enough cases exist. Do not count tokens as independent replicates.</li>
+<li>Pick the next target by time budget. If a fraction f of time can run s times as fast, the best modeled speedup is 1/((1−f)+f/s) with other costs fixed. Include packing, synchronization and transfers. Re-profile after a large change. A candidate that wins a kernel screen and loses an end-to-end trial has not improved that workload.</li>
+</ol>
+<p><strong>Challenge.</strong> Could the entire small-prompt benefit come from cached header tokens or stream buffering? Run a factorial comparison with no reuse vs controlled reuse, target-only vs draft, matched KV where available, and trace first model token separately from first displayed text. If those controls are unavailable, label the comparison as a product configuration comparison. Never add a dataset-specific fast path.</p>
+</article>
+<nav class="next" aria-label="Chapters"><a href="06-validation.html">← Previous</a><a href="../COMPANION.md" download>Download guide</a><a href="08-transfer.html">Next chapter →</a></nav></div>
+<aside aria-label="Chapter list"><div class="eyebrow">In the companion</div><ol><li><a href="01-start.html">01 · A field guide for your own assistant</a></li><li><a href="02-engine.html">02 · From a request to a score vector</a></li><li><a href="03-machine.html">03 · What had to be true for Neutrino-2</a></li><li><a href="04-lab.html">04 · The experiments that changed the port</a></li><li><a href="05-port.html">05 · A procedure for a different model</a></li><li><a href="06-validation.html">06 · Catch a convincing wrong answer</a></li><li><a aria-current="page" href="07-measurement.html">07 · Benchmark the wait a reader experiences</a></li><li><a href="08-transfer.html">08 · Try a different architecture</a></li><li><a href="09-review.html">09 · From a working branch to a reviewable change</a></li><li><a href="10-questions.html">10 · Experiments still worth doing</a></li><li><a href="11-sources.html">11 · Revision map and evidence register</a></li></ol>
+<a href="https://github.com/earino/neutrino-port/blob/v1.0.0/content/notes/07-measurement.md">Markdown source ↗</a></aside></div></main>
+<footer class="wrap foot">
+<div><a href="../">Inference Notes</a> <span> / </span> <a href="https://github.com/earino/neutrino-port">earino</a> <span> / </span> v1.0.0</div>
+<nav aria-label="Resources"><a href="../COMPANION.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../publication.json">Metadata</a><a href="../LICENSE.txt">Licenses</a><a href="https://github.com/earino/neutrino-port/releases/tag/v1.0.0">Release</a></nav>
+</footer>
+<div role="status" id="status" aria-live="polite"></div>
+</body></html>

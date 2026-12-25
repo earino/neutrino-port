@@ -1,0 +1,61 @@
+<article id="article">
+<header class="hero">
+<div>
+<div class="eyebrow"><span>$subject</span> &nbsp; / &nbsp; $category</div>
+<h1>$title</h1>
+<div class="lead">$lead</div>
+</div>
+<figure><img src="./figure.svg" alt="$figure_alt" width="510" height="304">
+<figcaption><span>Fig. 01</span> $figure_caption</figcaption></figure>
+</header>
+<aside id="companion" class="invite" aria-labelledby="invite-title">
+<div>
+<h2 id="invite-title">Explore this with your AI</h2>
+<p>Bring the experiments, mistakes and code references to an assistant that already knows you. Start anywhere. <strong>No account needed here.</strong></p>
+<ol><li>Download the guide.</li><li>Upload it to your AI.</li><li>Start a conversation.</li></ol>
+</div>
+<div class="controls">
+<a class="primary" href="./COMPANION.md" download>Download COMPANION.md <span aria-hidden="true">↓</span></a>
+<div class="mini"><button data-copy="prompt">Copy prompt</button><button data-copy="url">Copy companion URL</button></div>
+<a class="textlink" href="#conversation">Starter prompts, ZIP &amp; agent skill <span aria-hidden="true">↓</span></a>
+</div>
+</aside>
+<div class="reading">
+<aside class="margin">
+<div class="eyebrow">Field report &nbsp; 01</div>
+<p>$byline<br><time datetime="$date">$human_date</time><br>$words words</p>
+<a href="$evidence">View the pull request ↗</a>
+<a href="./notes/">Browse field notes →</a>
+</aside>
+<div class="prose essay">$article</div>
+</div>
+</article>
+<section id="conversation" class="endblock">
+<div>
+<div class="eyebrow">The companion</div>
+<h2>Where would you start?</h2>
+<p>The file works on its own. Attach it to ChatGPT, Claude, Gemini or another assistant that accepts Markdown. If uploads are unavailable, paste a <a href="./notes/">chapter</a>. You decide what to explore.</p>
+<div class="promptbox">
+<label for="prompt">A starting prompt</label>
+<textarea id="prompt" rows="8" readonly>$prompt</textarea>
+<div class="mini"><button data-copy="prompt">Copy prompt</button><button data-copy="url">Copy companion URL</button></div>
+<label class="url-label" for="url">Direct file URL</label>
+<input id="url" readonly value="$url">
+</div>
+<p class="small"><a href="$deep">Open in Claude Code on mobile ↗</a> · <a href="$deeplinkdocs">App link help</a><br>The link offers a prefilled prompt in the supported app. If it opens a sign-in screen, use the file and prompt above.</p>
+</div>
+<div>
+<h3>Try a question</h3>
+<ul class="starters">$starters</ul>
+<p class="small">The prompt is optional. Ask your own question or change direction at any time.</p>
+</div>
+</section>
+<section class="downloads" id="downloads">
+<div class="eyebrow">Edition $version</div>
+<h2>Take the notes with you</h2>
+<div class="get"><a href="./COMPANION.md" download>Standalone companion ↓</a><span>One Markdown file for a chat or a text editor.</span><small>$single_size</small></div>
+<div class="get"><a href="./$full" download>Complete package ↓</a><span>All chapters, examples, evidence tables and manifest.</span><small>ZIP · $full_size</small></div>
+<div class="get"><a href="./$skillzip" download>Agent skill ↓</a><span>Optional instructions and references for coding agents.</span><small>ZIP · $skill_size</small></div>
+<details><summary>How to install the skill</summary><p>Inspect the ZIP. Extract the <code>$skill/</code> folder, keeping <code>SKILL.md</code> and its references together. For a personal installation, place the folder under <code>~/.agents/skills/</code> for <a href="https://developers.openai.com/codex/skills/">Codex</a> or <code>~/.claude/skills/</code> for <a href="https://code.claude.com/docs/en/skills">Claude Code</a>. Follow your client’s current instructions. The skill grants no permissions.</p></details>
+<p class="links"><a href="./notes/">Browse all $count field notes →</a><a href="$repo">View the GitHub repository ↗</a><a href="$evidence">Original technical evidence ↗</a></p>
+</section>

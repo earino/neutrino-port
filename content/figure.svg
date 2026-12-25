@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 510 304" width="510" height="304">
+<title>The repeated middle of Neutrino-2</title>
+<desc>Each of three passes through layers six to seventeen has its own row of state.</desc>
+<defs>
+ <pattern id="grid" width="30" height="14" x="85" y="12" patternUnits="userSpaceOnUse"><circle cx="5" cy="5" r=".92" fill="#c4bca7"/></pattern>
+ <g id="layer"><circle r="8" fill="#faf9f4" stroke="currentColor" stroke-width="1.8"/><circle r="3.3" fill="currentColor"/></g>
+ <g id="row">
+ <path d="M66 0H448" stroke="currentColor" stroke-width="1.9"/>
+ <use href="#layer" x="90"/><use href="#layer" x="120"/><use href="#layer" x="150"/><use href="#layer" x="180"/>
+ <use href="#layer" x="210"/><use href="#layer" x="240"/><use href="#layer" x="270"/><use href="#layer" x="300"/>
+ <use href="#layer" x="330"/><use href="#layer" x="360"/><use href="#layer" x="390"/><use href="#layer" x="420"/>
+ </g>
+ <g id="turn"><path d="M447 0a21 21 0 0 1 0 42H67a21 21 0 0 0 0 42" stroke="#ad4628" fill="none" stroke-width="1.8"/><path d="m244 42 13-6v12z" fill="#ad4628"/></g>
+</defs>
+<path fill="url(#grid)" d="M0 50h510v214H0z"/>
+<g fill="#4a5855" font-family="ui-monospace,Menlo,monospace" font-size="13" text-anchor="middle">
+ <text x="35" y="28">LAYER</text>
+ <text x="90 120 150 180" y="28">6789</text>
+ <text x="210" y="28">10</text><text x="240" y="28">11</text><text x="270" y="28">12</text>
+ <text x="300" y="28">13</text><text x="330" y="28">14</text><text x="360" y="28">15</text><text x="390" y="28">16</text><text x="420" y="28">17</text>
+ <text x="26" y="291">PASS</text><text x="255" y="291" letter-spacing="2">36 MIDDLE VISITS</text>
+</g>
+<path stroke="#beb8a8" d="M0 41H510M0 268H510"/>
+<path stroke="#b7c0b9" d="M90 47v214M120 47v214M150 47v214M180 47v214M210 47v214M240 47v214M270 47v214M300 47v214M330 47v214M360 47v214M390 47v214M420 47v214" stroke-dasharray="2 5"/>
+<g color="#204e50"><use href="#row" y="71"/><use href="#row" y="155"/><use href="#row" y="239"/></g>
+<use href="#turn" y="71"/><use href="#turn" y="155"/>
+<path stroke="#204e50" stroke-width="1.9" d="M42 71h24M448 239h51"/>
+<path fill="#204e50" d="m67 71-12 5V66zM504 239l-12 5v-10z"/>
+<g font-family="Georgia,serif" font-size="21" font-style="italic" fill="#aa4226" text-anchor="middle">
+<text x="18" y="78">01</text><text x="18" y="162">02</text><text x="18" y="246">03</text></g></svg>

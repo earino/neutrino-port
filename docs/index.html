@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What a looped model can’t reuse · Inference Notes</title>
+<meta name="description" content="Inside a Rust and Metal port of Neutrino-2 to lunatic-local, with a portable field guide for your own AI assistant.">
+<meta name="theme-color" content="#faf9f4">
+<link rel="canonical" href="https://earino.github.io/neutrino-port/">
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="alternate" href="./publication.json" type="application/json">
+<link rel="stylesheet" href="./style.css">
+<script defer src="./site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast wrap">
+<a class="brand" href="./"><img src="./mark.svg" alt="" width="34" height="34">Inference Notes</a>
+<nav aria-label="Publication">
+<a href="./#article">Article</a>
+<a href="./notes/">Field notes</a>
+<a href="./#companion">Companion</a>
+<a href="https://github.com/earino/neutrino-port">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<main id="main" class="wrap"><article id="article">
+<header class="hero">
+<div>
+<div class="eyebrow"><span>Neutrino-2</span> &nbsp; / &nbsp; Apple silicon · Metal</div>
+<h1>What a looped model can’t reuse</h1>
+<div class="lead"><p>We ran the same twelve layers three times. On the first two passes, the model picked about five of the same eight experts for each token, on average. How often did it pick exactly the same set? Less than two percent of the time.</p>
+</div>
+</div>
+<figure><img src="./figure.svg" alt="Three passes through the same twelve layers, numbered 6 through 17. Each pass has separate memory." width="510" height="304">
+<figcaption><span>Fig. 01</span> Twelve layers, visited three times. Each pass keeps its own history.</figcaption></figure>
+</header>
+<aside id="companion" class="invite" aria-labelledby="invite-title">
+<div>
+<h2 id="invite-title">Explore this with your AI</h2>
+<p>Bring the experiments, mistakes and code references to an assistant that already knows you. Start anywhere. <strong>No account needed here.</strong></p>
+<ol><li>Download the guide.</li><li>Upload it to your AI.</li><li>Start a conversation.</li></ol>
+</div>
+<div class="controls">
+<a class="primary" href="./COMPANION.md" download>Download COMPANION.md <span aria-hidden="true">↓</span></a>
+<div class="mini"><button data-copy="prompt">Copy prompt</button><button data-copy="url">Copy companion URL</button></div>
+<a class="textlink" href="#conversation">Starter prompts, ZIP &amp; agent skill <span aria-hidden="true">↓</span></a>
+</div>
+</aside>
+<div class="reading">
+<aside class="margin">
+<div class="eyebrow">Field report &nbsp; 01</div>
+<p>earino · with Codex<br><time datetime="2026-12-25">25 December 2026</time><br>526 words</p>
+<a href="https://github.com/lunaroute/lunatic-local/pull/196">View the pull request ↗</a>
+<a href="./notes/">Browse field notes →</a>
+</aside>
+<div class="prose essay"><p>I wanted to know whether we could use that repetition to run Neutrino-2 faster on a Mac. We were adding the model to <a href="https://github.com/lunaroute/lunatic-local/pull/196">lunatic-local</a>, an open-source inference engine. The constraint I cared about was independence. Our Rust and Metal implementation had to read the published Mac weights and generate answers without calling Fermion’s runtime.</p>
+<h2 id="the-second-trip-through-layer-six">The second trip through layer six</h2>
+<p>A mixture-of-experts layer has a collection of small neural networks. A router picks a few for each token. If you have already paid to bring their weights into the GPU, it is tempting to find a way to use them again.</p>
+<p>Neutrino-2 has 24 sets of layer weights. It visits the middle twelve three times, for 48 visits in total. Each return to layer six starts with a saved input. Gates mix in information from the preceding pass. The same token can now take a different route. Even an expert that gets picked again can receive different numbers.</p>
+<p>We recorded the choices for 10,752 tokens of a meeting transcript. Then we simulated a schedule that combined work from different passes. At 32 slots per group, it appeared to need 31% fewer groups of work than processing the chunks separately.</p>
+<p>The comparison was unfair. We had also tripled the number of chunks available to fill each group. When we gave an ordinary batch the same capacity, the clever schedule needed about 2.6% <strong>more</strong> groups. We had measured a benefit of batching. We could get it without managing three passes in flight.</p>
+<h2 id="the-answer-looked-right">The answer looked right</h2>
+<p>Another experiment split the arithmetic between two kernels according to prompt length. It reproduced every one of 24 short replies from our previous build. It also failed two tests.</p>
+<p>One test asked the model to read the same prompt in different-sized pieces. Another compared an edited conversation with a fresh start. The scores the model assigned to possible next tokens changed. A reader looking at the winning word would have missed it. We kept the larger buffer, switched off the new matrix path, and both failures disappeared.</p>
+<p>The version we submitted uses a common order of arithmetic across different batch sizes. We also checked it against Fermion by feeding both engines the same history at every step. They agreed on 1,533 of 1,536 decisions. Three differences remain.</p>
+<h2 id="which-wait-did-we-shorten">Which wait did we shorten?</h2>
+<p>On an M4 Max, we got the first text sooner on all six fresh documents we tried. Together they took about 67 seconds to first text, against Fermion’s 74. On short coding problems, Fermion generated the rest faster. Its median completion time was 93 milliseconds lower.</p>
+<p>If you bring the companion to your own AI, try asking it to defend the schedule we discarded. What would it have to measure to change my mind? Then give it the architecture of a model you care about. Ask which of our tests it would keep.</p>
+</div>
+</div>
+</article>
+<section id="conversation" class="endblock">
+<div>
+<div class="eyebrow">The companion</div>
+<h2>Where would you start?</h2>
+<p>The file works on its own. Attach it to ChatGPT, Claude, Gemini or another assistant that accepts Markdown. If uploads are unavailable, paste a <a href="./notes/">chapter</a>. You decide what to explore.</p>
+<div class="promptbox">
+<label for="prompt">A starting prompt</label>
+<textarea id="prompt" rows="8" readonly>Explore the Neutrino-2 port with me. Use the attached COMPANION.md or read https://earino.github.io/neutrino-port/COMPANION.md if you can. If you cannot access it, ask me to upload it. Use what you know about me. Start with one surprising result and help me question it. Distinguish measurements from guesses. Follow my lead. No external actions are requested beyond reading the guide.</textarea>
+<div class="mini"><button data-copy="prompt">Copy prompt</button><button data-copy="url">Copy companion URL</button></div>
+<label class="url-label" for="url">Direct file URL</label>
+<input id="url" readonly value="https://earino.github.io/neutrino-port/COMPANION.md">
+</div>
+<p class="small"><a href="https://claude.ai/code/new?q=Explore%20the%20Neutrino-2%20port%20with%20me.%20Use%20the%20attached%20COMPANION.md%20or%20read%20https%3A%2F%2Fearino.github.io%2Fneutrino-port%2FCOMPANION.md%20if%20you%20can.%20If%20you%20cannot%20access%20it%2C%20ask%20me%20to%20upload%20it.%20Use%20what%20you%20know%20about%20me.%20Start%20with%20one%20surprising%20result%20and%20help%20me%20question%20it.%20Distinguish%20measurements%20from%20guesses.%20Follow%20my%20lead.%20No%20external%20actions%20are%20requested%20beyond%20reading%20the%20guide.">Open in Claude Code on mobile ↗</a> · <a href="https://support.claude.com/en/articles/14898120-open-the-claude-mobile-app-with-a-link">App link help</a><br>The link offers a prefilled prompt in the supported app. If it opens a sign-in screen, use the file and prompt above.</p>
+</div>
+<div>
+<h3>Try a question</h3>
+<ul class="starters"><li><span id="q1">Give me the guided tour.</span><button data-copy="q1" aria-label="Copy starter 1">Copy</button></li><li><span id="q2">Explain this assuming I understand Python but have never worked on an inference engine.</span><button data-copy="q2" aria-label="Copy starter 2">Copy</button></li><li><span id="q3">What was the most surprising discovery?</span><button data-copy="q3" aria-label="Copy starter 3">Copy</button></li><li><span id="q4">Challenge the implementation and identify weaknesses.</span><button data-copy="q4" aria-label="Copy starter 4">Copy</button></li><li><span id="q5">Help me determine whether my model can be ported.</span><button data-copy="q5" aria-label="Copy starter 5">Copy</button></li><li><span id="q6">Help me contribute a new model to lunatic-local.</span><button data-copy="q6" aria-label="Copy starter 6">Copy</button></li></ul>
+<p class="small">The prompt is optional. Ask your own question or change direction at any time.</p>
+</div>
+</section>
+<section class="downloads" id="downloads">
+<div class="eyebrow">Edition 1.0.0</div>
+<h2>Take the notes with you</h2>
+<div class="get"><a href="./COMPANION.md" download>Standalone companion ↓</a><span>One Markdown file for a chat or a text editor.</span><small>77 KiB</small></div>
+<div class="get"><a href="./neutrino-companion.zip" download>Complete package ↓</a><span>All chapters, examples, evidence tables and manifest.</span><small>ZIP · 177 KiB</small></div>
+<div class="get"><a href="./port-lunatic-model.zip" download>Agent skill ↓</a><span>Optional instructions and references for coding agents.</span><small>ZIP · 99 KiB</small></div>
+<details><summary>How to install the skill</summary><p>Inspect the ZIP. Extract the <code>port-lunatic-model/</code> folder, keeping <code>SKILL.md</code> and its references together. For a personal installation, place the folder under <code>~/.agents/skills/</code> for <a href="https://developers.openai.com/codex/skills/">Codex</a> or <code>~/.claude/skills/</code> for <a href="https://code.claude.com/docs/en/skills">Claude Code</a>. Follow your client’s current instructions. The skill grants no permissions.</p></details>
+<p class="links"><a href="./notes/">Browse all 11 field notes →</a><a href="https://github.com/earino/neutrino-port">View the GitHub repository ↗</a><a href="https://github.com/lunaroute/lunatic-local/pull/196">Original technical evidence ↗</a></p>
+</section>
+</main>
+<footer class="wrap foot">
+<div><a href="./">Inference Notes</a> <span> / </span> <a href="https://github.com/earino/neutrino-port">earino</a> <span> / </span> v1.0.0</div>
+<nav aria-label="Resources"><a href="./COMPANION.md">Markdown</a><a href="./llms.txt">llms.txt</a><a href="./publication.json">Metadata</a><a href="./LICENSE.txt">Licenses</a><a href="https://github.com/earino/neutrino-port/releases/tag/v1.0.0">Release</a></nav>
+</footer>
+<div role="status" id="status" aria-live="polite"></div>
+</body></html>

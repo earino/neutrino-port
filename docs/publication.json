@@ -1,0 +1,99 @@
+{
+  "article": "https://earino.github.io/neutrino-port/article.md",
+  "chapters": [
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/01-start.md",
+      "summary": "Choose a starting point or work entirely offline.",
+      "title": "A field guide for your own assistant",
+      "url": "https://earino.github.io/neutrino-port/notes/01-start.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/02-engine.md",
+      "summary": "Trace a request from bytes to the next token.",
+      "title": "From a request to a score vector",
+      "url": "https://earino.github.io/neutrino-port/notes/02-engine.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/03-machine.md",
+      "summary": "Follow the weights, routes, state and draft.",
+      "title": "What had to be true for Neutrino-2",
+      "url": "https://earino.github.io/neutrino-port/notes/03-machine.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/04-lab.md",
+      "summary": "Revisit failed experiments, controls and profiling.",
+      "title": "The experiments that changed the port",
+      "url": "https://earino.github.io/neutrino-port/notes/04-lab.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/05-port.md",
+      "summary": "Make a compatibility decision and build a vertical slice.",
+      "title": "A procedure for a different model",
+      "url": "https://earino.github.io/neutrino-port/notes/05-port.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/06-validation.md",
+      "summary": "Find the first difference between two executions.",
+      "title": "Catch a convincing wrong answer",
+      "url": "https://earino.github.io/neutrino-port/notes/06-validation.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/07-measurement.md",
+      "summary": "Recompute the results and design a fair comparison.",
+      "title": "Benchmark the wait a reader experiences",
+      "url": "https://earino.github.io/neutrino-port/notes/07-measurement.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/08-transfer.md",
+      "summary": "Work a new decoder, a bidirectional encoder or a recurrence.",
+      "title": "Try a different architecture",
+      "url": "https://earino.github.io/neutrino-port/notes/08-transfer.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/09-review.md",
+      "summary": "Check repository conventions and prepare a pull request.",
+      "title": "From a working branch to a reviewable change",
+      "url": "https://earino.github.io/neutrino-port/notes/09-review.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/10-questions.md",
+      "summary": "Challenge the results and test new explanations.",
+      "title": "Experiments still worth doing",
+      "url": "https://earino.github.io/neutrino-port/notes/10-questions.html"
+    },
+    {
+      "markdown": "https://earino.github.io/neutrino-port/notes/11-sources.md",
+      "summary": "Find the exact code, model digests and evidence limits.",
+      "title": "Revision map and evidence register",
+      "url": "https://earino.github.io/neutrino-port/notes/11-sources.html"
+    }
+  ],
+  "date": "2026-12-25",
+  "description": "Inside a Rust and Metal port of Neutrino-2 to lunatic-local, with a portable field guide for your own AI assistant.",
+  "downloads": {
+    "COMPANION.md": {
+      "bytes": 78784,
+      "sha256": "7b0629d0d235456449a05e25c8a056a56e4d5ff4ae7172792b5b1c795cc7e858",
+      "url": "https://earino.github.io/neutrino-port/COMPANION.md"
+    },
+    "neutrino-companion.zip": {
+      "bytes": 181313,
+      "sha256": "14a9569692ac1013bc18afd87f63fca29d1ed7f70f0c3e2063c26704c8f8c944",
+      "url": "https://earino.github.io/neutrino-port/neutrino-companion.zip"
+    },
+    "port-lunatic-model.zip": {
+      "bytes": 101268,
+      "sha256": "b7b00cdfba5f21ad9f7a8ea09c669c3599ddb4f51f3fc9cdcd452af85d815c8b",
+      "url": "https://earino.github.io/neutrino-port/port-lunatic-model.zip"
+    }
+  },
+  "evidence": "https://github.com/lunaroute/lunatic-local/pull/196",
+  "license": "CC-BY-4.0 (text), MIT (software)",
+  "release": "https://github.com/earino/neutrino-port/releases/tag/v1.0.0",
+  "repository": "https://github.com/earino/neutrino-port",
+  "revision": "7961a8792d884b942fe84deb5b476a576258433d",
+  "site": "https://earino.github.io/neutrino-port/",
+  "subject": "Neutrino-2",
+  "title": "What a looped model can’t reuse",
+  "version": "1.0.0"
+}

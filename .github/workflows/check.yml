@@ -1,0 +1,20 @@
+name: Check publication
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - name: Install pinned Markdown renderer
+        run: |
+          curl -fsSL --retry 3 https://github.com/jgm/pandoc/releases/download/3.8.2.1/pandoc-3.8.2.1-linux-amd64.tar.gz -o "$RUNNER_TEMP/pandoc.tar.gz"
+          cd "$RUNNER_TEMP"
+          echo "b362815e21d8ad3629c124aa92baf54558da086ad72374b4f6fdd97b9f3275b0  pandoc.tar.gz" | sha256sum --check
+          tar -xzf pandoc.tar.gz
+          echo "$RUNNER_TEMP/pandoc-3.8.2.1/bin" >> "$GITHUB_PATH"
+      - name: Rebuild in memory and verify the published bytes
+        run: python3 -B tools/check.py

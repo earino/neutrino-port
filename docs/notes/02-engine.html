@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From a request to a score vector · Inference Notes</title>
+<meta name="description" content="Trace a request from bytes to the next token.">
+<meta name="theme-color" content="#faf9f4">
+<link rel="canonical" href="https://earino.github.io/neutrino-port/notes/02-engine.html">
+<link rel="icon" href="../mark.svg" type="image/svg+xml">
+<link rel="alternate" href="../publication.json" type="application/json">
+<link rel="stylesheet" href="../style.css">
+<script defer src="../site.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast wrap">
+<a class="brand" href="../"><img src="../mark.svg" alt="" width="34" height="34">Inference Notes</a>
+<nav aria-label="Publication">
+<a href="../#article">Article</a>
+<a href="../notes/">Field notes</a>
+<a href="../#companion">Companion</a>
+<a href="https://github.com/earino/neutrino-port">GitHub <span aria-hidden="true">↗</span></a>
+</nav>
+</header>
+<main id="main" class="wrap"><header class="note-header"><a class="eyebrow" href="./">Field notes / 02 of 11</a>
+<h1>From a request to a score vector</h1></header>
+<div class="note"><div><article class="prose"><p><strong>Mental model.</strong> A text generator takes a list of integer token IDs and returns one real number per possible next token, plus state that makes a continuation cheap. Those numbers before normalization are <em>logits</em>. The useful debugging question is where two executions first stop representing the same function of the same history.</p>
+<h2 id="follow-one-request-in-the-pinned-tree">Follow one request in the pinned tree</h2>
+<ol type="1">
+<li><strong>Load once.</strong> The CLI parses model path, context limit, slot count, draft and precision flags. In this revision <code>serve::Engine::open_impl</code> recognizes the Neutrino Mac file in a directory, checks tokenizer identity, builds a GPU engine and selects a <code>ModelGraph</code> variant. The CLI’s <code>info</code> route inspects the directory and estimates memory. Serving actually loads tensors and builds dispatches. A successful inspect need not imply successful generation.</li>
+<li><strong>Serialize a turn.</strong> <code>serve/src/http.rs</code> prepares messages. A model's template defines roles, control tokens, prior assistant messages, tool turns, reasoning settings and the exact boundary where generation starts. The tokenizer converts text to IDs and recognizes special markers. Control markers and literal user text may require different treatment. A missing newline changes model input. Compare IDs before comparing GPUs.</li>
+<li><strong>Prefill.</strong> Convert tokens to vectors via the embedding table. For each layer apply its defined sequence of transforms and state changes to many positions at once. A causal mask prevents a row from seeing the future. Batched projection uses a matrix of token rows so one weight tile can do useful work on many rows. For ordinary generation the final prompt position provides the first next-token distribution. Scoring every position is a separate workload.</li>
+<li><strong>Decode.</strong> Pick the maximum logit for greedy generation or use the requested sampler. Feed the chosen ID back to advance. Stop on the correct turn terminator, request limit, cancellation or context boundary. In a streaming API, bytes can arrive in groups. First visible text is later than some internal events. A sampled answer is a poor deterministic unit test.</li>
+<li><strong>Continue or revise.</strong> Cache state belongs to an exact sequence of IDs at positions, model parameters and execution settings. Reuse an existing prefix only while all state needed to continue from it is present. A client seeing repeated words is insufficient evidence.</li>
+</ol>
+<p>In this codebase <code>Backend::Vulkan</code>, the <code>vk</code> crate and the <code>vulkan</code> Cargo feature also occur along the <strong>macOS Metal</strong> route. The <code>metal</code> feature enables shared interfaces. Inspect target-specific implementations, build features and <code>cfg</code> guards before drawing conclusions from names. Other routes include CUDA, GGUF, sidecars and model-specific directory loaders. A model name can select a tokenizer dialect without supplying the right math.</p>
+<h2 id="three-small-calculations">Three small calculations</h2>
+<p><strong>A layer.</strong> Let X have T rows of D numbers. A linear map with weights stored as O rows of length D computes Y = X Wᵀ, shape T × O. For x = [2, 1] and rows [1, 3], [4, 2], y = [5, 10]. If you silently transpose this square example you get [6, 8]. Both choose index 1. In a port use a <em>rectangular</em> matrix with distinct rows first, then a square one with a known answer. A quantized file may describe packed storage dimensions. Derive the logical operator independently of byte layout.</p>
+<p><strong>Attention.</strong> In ordinary scaled dot-product attention a query q at position t assigns each allowed key kᵢ a score q·kᵢ/√d, plus any required bias. Normalize over allowed positions with softmax, then sum their values vᵢ with those weights. Subtract the largest score before exponentiating. Saving K and V lets the next query use old positions without recomputing them. A sliding window restricts that set. Grouped-query attention shares K/V between several query heads. For two equal scores with scalar values 2 and 6 the result is 4. Add an equal-score sink with value zero and it becomes 8/3. Omitting that term can break parity with perfectly correct cache addresses.</p>
+<p><strong>Expert routing.</strong> A mixture-of-experts layer computes a small list of expert IDs and mixing weights per token. The result is a weighted sum of expert functions applied to the new input. A useful way to gather and scatter is an index <code>token × top_k + rank</code>. A tile is a bounded group of rows or columns a GPU works on together. If nine routes choose A and one chooses B at width eight, the work needs ceil(9/8) + ceil(1/8) = 3 groups, not ceil(10/8). The last group of each expert can waste space.</p>
+<h2 id="vocabulary-to-keep-straight">Vocabulary to keep straight</h2>
+<ul>
+<li><strong>Parameter / activation / state.</strong> A learned constant, a value for this input, and information carried into the next evaluation. They can have different lifetimes even when they share dimensions.</li>
+<li><strong>Quantization / accumulation.</strong> How coefficients are stored and how products are summed. A lower-bit file can expand to a larger layout. FP32 accumulation still depends on the order of addition.</li>
+<li><strong>KV / convolution history / cursor.</strong> Attention’s saved keys and values, the recent inputs to a temporal filter, and the next committed position. Restoring any one in isolation can yield plausible stale text.</li>
+<li><strong>Draft / target.</strong> A proposal mechanism and the authoritative predictor. Greedy verification and sampling have different correctness conditions.</li>
+<li><strong>TTFT.</strong> Here the benchmark times from the client request to first nonempty visible content. This includes server work and transport. Confirm what another report means by “first token.”</li>
+</ul>
+<p><strong>Exercise.</strong> A port agrees at T = 1 but changes the first row when you append a second token. What can you exclude? The first test only constrained one position. Save that row before and after attention, compare against a serial execution, and check the causal mask, position offsets, row strides and in-place writes. If the discrepancy appears before attention, look at batching and embeddings first.</p>
+</article>
+<nav class="next" aria-label="Chapters"><a href="01-start.html">← Previous</a><a href="../COMPANION.md" download>Download guide</a><a href="03-machine.html">Next chapter →</a></nav></div>
+<aside aria-label="Chapter list"><div class="eyebrow">In the companion</div><ol><li><a href="01-start.html">01 · A field guide for your own assistant</a></li><li><a aria-current="page" href="02-engine.html">02 · From a request to a score vector</a></li><li><a href="03-machine.html">03 · What had to be true for Neutrino-2</a></li><li><a href="04-lab.html">04 · The experiments that changed the port</a></li><li><a href="05-port.html">05 · A procedure for a different model</a></li><li><a href="06-validation.html">06 · Catch a convincing wrong answer</a></li><li><a href="07-measurement.html">07 · Benchmark the wait a reader experiences</a></li><li><a href="08-transfer.html">08 · Try a different architecture</a></li><li><a href="09-review.html">09 · From a working branch to a reviewable change</a></li><li><a href="10-questions.html">10 · Experiments still worth doing</a></li><li><a href="11-sources.html">11 · Revision map and evidence register</a></li></ol>
+<a href="https://github.com/earino/neutrino-port/blob/v1.0.0/content/notes/02-engine.md">Markdown source ↗</a></aside></div></main>
+<footer class="wrap foot">
+<div><a href="../">Inference Notes</a> <span> / </span> <a href="https://github.com/earino/neutrino-port">earino</a> <span> / </span> v1.0.0</div>
+<nav aria-label="Resources"><a href="../COMPANION.md">Markdown</a><a href="../llms.txt">llms.txt</a><a href="../publication.json">Metadata</a><a href="../LICENSE.txt">Licenses</a><a href="https://github.com/earino/neutrino-port/releases/tag/v1.0.0">Release</a></nav>
+</footer>
+<div role="status" id="status" aria-live="polite"></div>
+</body></html>

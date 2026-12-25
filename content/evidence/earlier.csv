@@ -1,0 +1,37 @@
+suite,case,server,prompt_tokens,cached_tokens,output_tokens,first_text_ms,total_ms,finish
+LongBench,qmsum,Fermion 0.3.27,10754,0,16,16615.6442,16801.4023,length
+LongBench,qmsum,Lunatic,10754,0,16,14756.0299,15088.0429,length
+LongBench,qasper,Lunatic,4150,0,16,5492.3258,5691.4373,length
+LongBench,qasper,Fermion 0.3.27,4150,0,16,6244.8029,6448.1181,length
+LongBench,multifieldqa_en,Fermion 0.3.27,1616,0,15,2348.3144,2465.7004,stop
+LongBench,multifieldqa_en,Lunatic,1616,0,13,2154.4922,2366.1819,stop
+LongBench,repobench-p,Fermion 0.3.27,17159,0,16,27950.0935,28195.9906,length
+LongBench,repobench-p,Lunatic,17159,0,16,25374.0743,25893.5764,length
+LongBench,2wikimqa,Lunatic,7596,0,16,10215.3505,10479.4618,length
+LongBench,2wikimqa,Fermion 0.3.27,7596,0,16,11842.2904,12029.9729,length
+LongBench,triviaqa,Fermion 0.3.27,6039,0,13,9120.4743,9242.7129,stop
+LongBench,triviaqa,Lunatic,6039,0,13,8230.5876,8430.3146,stop
+humaneval,HumanEval/44,Fermion 0.3.27,167,0,81,324.23,773.0373,stop
+humaneval,HumanEval/44,Lunatic,167,29,81,209.6537,993.8955,stop
+humaneval,HumanEval/47,Lunatic,146,29,98,184.3914,907.1397,stop
+humaneval,HumanEval/47,Fermion 0.3.27,146,0,98,351.707,865.1299,stop
+humaneval,HumanEval/72,Fermion 0.3.27,321,0,36,485.7823,660.0173,stop
+humaneval,HumanEval/72,Lunatic,321,29,36,342.0073,625.1173,stop
+gsm8k,696,Fermion 0.3.27,161,0,128,313.2643,1400.8285,length
+gsm8k,696,Lunatic,161,29,88,206.2271,1200.7766,stop
+gsm8k,393,Lunatic,89,29,81,135.7314,1029.3669,stop
+gsm8k,393,Fermion 0.3.27,89,0,81,285.4535,894.2605,stop
+humaneval,HumanEval/74,Lunatic,329,29,66,343.9868,954.4289,stop
+humaneval,HumanEval/74,Fermion 0.3.27,329,0,66,513.0059,909.0033,stop
+humaneval,HumanEval/22,Fermion 0.3.27,169,0,128,325.7104,1095.1628,length
+humaneval,HumanEval/22,Lunatic,169,29,128,213.739,1244.3752,length
+gsm8k,469,Fermion 0.3.27,126,0,77,328.7997,1013.1079,stop
+gsm8k,469,Lunatic,126,29,73,168.7155,896.3195,stop
+humaneval,HumanEval/53,Lunatic,118,29,64,165.3167,621.8619,stop
+humaneval,HumanEval/53,Fermion 0.3.27,118,0,64,315.685,675.5453,stop
+gsm8k,865,Lunatic,122,29,64,166.8408,900.7211,stop
+gsm8k,865,Fermion 0.3.27,122,0,64,267.3183,897.3548,stop
+gsm8k,161,Fermion 0.3.27,126,0,123,267.967,1185.8405,stop
+gsm8k,161,Lunatic,126,29,122,172.5731,1454.7832,stop
+gsm8k,350,Lunatic,140,29,87,180.4358,1188.322,stop
+gsm8k,350,Fermion 0.3.27,140,0,86,348.7092,1195.875,stop
